@@ -135,7 +135,10 @@ API available at: `http://localhost:8000`
 
 ## Running Tests
 
+The CLI tests talk to a running API, so start it first:
+
 ```bash
+uvicorn app.main:app --port 8000 &
 pytest
 ```
 
