@@ -1,5 +1,7 @@
 # Agentic Todoist
 
+[![tests](https://github.com/Daranton/agentic-todoist/actions/workflows/tests.yml/badge.svg)](https://github.com/Daranton/agentic-todoist/actions/workflows/tests.yml)
+
 A simple Todo List API built with FastAPI and SQLite, with a Python CLI client, MCP server integration for AI assistants, and Claude Code skills for natural-language task management.
 
 ---
