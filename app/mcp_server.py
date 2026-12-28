@@ -1,7 +1,7 @@
 import os
 from alembic.config import Config
 from alembic import command
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 from app.database import SessionLocal
 from app import crud, schemas
 
@@ -12,7 +12,7 @@ def _run_migrations():
 
 _run_migrations()
 
-mcp = FastMCP("todoist")
+mcp = MCPServer("todoist")
 
 
 def _task_to_dict(task) -> dict:
