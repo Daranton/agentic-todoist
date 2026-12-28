@@ -29,3 +29,26 @@ def test_update_task():
     data = response.json()
     assert data["completed"] is True
 
+
+@pytest.mark.parametrize("body", [
+    {"title": ""},
+    {"title": "x" * 101},
+    {"description": "x" * 501},
+], ids=["empty-title", "title-101-chars", "description-501-chars"])
+def test_update_rejects_invalid_values(body):
+    task_id = client.post("/tasks/", json={"title": "Valid task"}).json()["id"]
+
+    response = client.put(f"/tasks/{task_id}", json=body)
+    assert response.status_code == 422
+
+    # The bad value must not be saved, or every later list request fails.
+    task = client.get(f"/tasks/{task_id}").json()
+    assert task["title"] == "Valid task"
+    assert task["description"] is None
+    assert client.get("/tasks/").status_code == 200
+
+def test_update_accepts_values_at_the_limits():
+    task_id = client.post("/tasks/", json={"title": "Valid task"}).json()["id"]
+
+    response = client.put(f"/tasks/{task_id}", json={"title": "x" * 100, "description": "x" * 500})
+    assert response.status_code == 200
