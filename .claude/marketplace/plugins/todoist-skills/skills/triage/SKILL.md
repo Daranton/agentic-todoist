@@ -8,12 +8,15 @@ Help the user triage their task list.
 
 Steps:
 1. Fetch all tasks using mcp__todoist__list_tasks
-2. Display them grouped by a quick assessment:
-   - **Do now** — urgent or blocked on you
+2. Display them grouped by a quick assessment, using each task's `priority` and `due_date` where set:
+   - **Do now** — high priority, overdue or due within a few days, or blocked on you
    - **Do later** — important but not urgent
    - **Maybe/unclear** — vague or possibly outdated
 3. For each "maybe/unclear" task, briefly ask if it should be kept, deleted, or reworded
-4. Act on the user's responses: delete stale tasks, complete done ones, or update titles if needed
+4. Act on the user's responses:
+   - reword, reprioritise or reschedule with mcp__todoist__update_task (priority is high, medium or low; due_date is YYYY-MM-DD)
+   - mark finished tasks done with mcp__todoist__complete_task
+   - **before deleting anything**, list the exact tasks (ID and title) you are about to delete and wait for the user to confirm. Delete only those, with mcp__todoist__delete_task. Never delete a task the user didn't confirm.
 5. End with a clean summary of what remains
 
 Be direct. Don't pad responses. If the list is empty, say so.
