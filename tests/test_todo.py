@@ -1,8 +1,12 @@
+import pytest
 from typer.testing import CliRunner
 
 from cli.todo import app
 
 runner = CliRunner()
+
+# Every test here talks to the in-process API through cli_client.
+pytestmark = pytest.mark.usefixtures("cli_client")
 
 
 def test_add_and_list_task():
