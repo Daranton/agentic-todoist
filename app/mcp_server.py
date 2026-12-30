@@ -2,6 +2,8 @@ import os
 from alembic.config import Config
 from alembic import command
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import ValidationError
 from app.database import SessionLocal
 from app import crud, schemas
 
@@ -13,6 +15,13 @@ def _run_migrations():
 _run_migrations()
 
 mcp = MCPServer("todoist")
+
+
+def _invalid(exc: ValidationError) -> ToolError:
+    # Only a ToolError's message reaches the model; any other exception
+    # shows up as a bare "Error executing tool ...", so it can't self-correct.
+    reasons = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+    return ToolError(f"Invalid task: {reasons}")
 
 
 def _task_to_dict(task) -> dict:
@@ -27,9 +36,13 @@ def _task_to_dict(task) -> dict:
 @mcp.tool()
 def create_task(title: str, description: str = None) -> str:
     """Create a new task."""
+    try:
+        data = schemas.TaskCreate(title=title, description=description)
+    except ValidationError as exc:
+        raise _invalid(exc) from exc
     db = SessionLocal()
     try:
-        task = crud.create_task(db, schemas.TaskCreate(title=title, description=description))
+        task = crud.create_task(db, data)
         return str(_task_to_dict(task))
     finally:
         db.close()
