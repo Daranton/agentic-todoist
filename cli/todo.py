@@ -7,8 +7,6 @@ import os
 app = typer.Typer()
 API_URL = os.environ.get("TODOIST_API_URL", "http://localhost:8000/tasks")
 
-# For dev, ignore SSL warnings (remove verify=False in prod)
-requests.packages.urllib3.disable_warnings()
 
 @app.command()
 def add(title: str, description: Optional[str] = None):
@@ -16,7 +14,7 @@ def add(title: str, description: Optional[str] = None):
     data = {"title": title}
     if description:
         data["description"] = description
-    response = requests.post(API_URL + "/", json=data, verify=False)
+    response = requests.post(API_URL + "/", json=data)
     if response.status_code == 200 or response.status_code == 201:
         typer.echo(f"Task added with ID: {response.json()['id']} - {response.json()['title']}")
     else:
@@ -25,7 +23,7 @@ def add(title: str, description: Optional[str] = None):
 @app.command()
 def list():
     """List all tasks."""
-    response = requests.get(API_URL + "/", verify=False)
+    response = requests.get(API_URL + "/")
     if response.status_code == 200:
         tasks = response.json()
         if not tasks:
@@ -43,7 +41,7 @@ def list():
 def done(task_id: int):
     """Mark a task as completed."""
     data = {"completed": True}
-    response = requests.put(f"{API_URL}/{task_id}", json=data, verify=False)
+    response = requests.put(f"{API_URL}/{task_id}", json=data)
     if response.status_code == 200:
         typer.echo(f"Task {task_id} marked as done.")
     else:
@@ -52,7 +50,7 @@ def done(task_id: int):
 @app.command()
 def delete(task_id: int):
     """Delete a task."""
-    response = requests.delete(f"{API_URL}/{task_id}", verify=False)
+    response = requests.delete(f"{API_URL}/{task_id}")
     if response.status_code == 200:
         typer.echo(f"Task {task_id} deleted.")
     else:
