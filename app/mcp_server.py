@@ -30,14 +30,23 @@ def _task_to_dict(task) -> dict:
         "title": task.title,
         "description": task.description,
         "completed": task.completed,
+        "priority": task.priority,
+        "due_date": task.due_date,
     }
 
 
 @mcp.tool()
-def create_task(title: str, description: str = None) -> str:
-    """Create a new task."""
+def create_task(
+    title: str,
+    description: str = None,
+    priority: schemas.Priority = None,
+    due_date: str = None,
+) -> str:
+    """Create a new task. due_date is YYYY-MM-DD."""
     try:
-        data = schemas.TaskCreate(title=title, description=description)
+        data = schemas.TaskCreate(
+            title=title, description=description, priority=priority, due_date=due_date
+        )
     except ValidationError as exc:
         raise _invalid(exc) from exc
     db = SessionLocal()
@@ -61,10 +70,19 @@ def list_tasks() -> str:
 
 
 @mcp.tool()
-def update_task(task_id: int, title: str = None, description: str = None) -> str:
-    """Update a task's title or description. Only the fields you pass are changed."""
+def update_task(
+    task_id: int,
+    title: str = None,
+    description: str = None,
+    priority: schemas.Priority = None,
+    due_date: str = None,
+) -> str:
+    """Update a task's title, description, priority or due date (YYYY-MM-DD).
+    Only the fields you pass are changed."""
     try:
-        data = schemas.TaskUpdate(title=title, description=description)
+        data = schemas.TaskUpdate(
+            title=title, description=description, priority=priority, due_date=due_date
+        )
     except ValidationError as exc:
         raise _invalid(exc) from exc
     db = SessionLocal()

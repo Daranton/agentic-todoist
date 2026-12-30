@@ -10,7 +10,12 @@ def get_tasks(db: Session, skip: int = 0, limit: Optional[int] = 100):
     return db.query(models.Task).offset(skip).limit(limit).all()
 
 def create_task(db: Session, task: schemas.TaskCreate):
-    db_task = models.Task(title=task.title, description=task.description)
+    db_task = models.Task(
+        title=task.title,
+        description=task.description,
+        priority=task.priority,
+        due_date=task.due_date,
+    )
     db.add(db_task)
     db.commit()
     db.refresh(db_task)
@@ -25,6 +30,10 @@ def update_task(db: Session, task_id: int, task: schemas.TaskUpdate):
         db_task.title = task.title
     if task.description is not None:
         db_task.description = task.description
+    if task.priority is not None:
+        db_task.priority = task.priority
+    if task.due_date is not None:
+        db_task.due_date = task.due_date
     if task.completed is not None:
         db_task.completed = bool(task.completed)
 

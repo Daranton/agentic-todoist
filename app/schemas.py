@@ -2,12 +2,27 @@
 # Data validation - check input data is correct, complete, meets rules. 
 # Serialization - convert models into JSON-safe data structure for response.
 # Documentation - API docs from schemas & routes
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
+from datetime import date
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from typing import Annotated, Literal, Optional
+
+Priority = Literal["high", "medium", "low"]
+
+def _iso_date(value: str) -> str:
+    # Rejects impossible dates like 2026-02-30 and stores one canonical form.
+    try:
+        return date.fromisoformat(value).isoformat()
+    except ValueError:
+        raise ValueError("must be a date in YYYY-MM-DD format")
+
+# Stored as a string column; validated here so only real dates get in.
+DueDate = Annotated[str, AfterValidator(_iso_date)]
 
 class TaskBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=100, description="Title")
     description: Optional[str] = Field(None, max_length=500, description="Optional task details")
+    priority: Optional[Priority] = Field(None, description="high, medium or low")
+    due_date: Optional[DueDate] = Field(None, description="Due date, YYYY-MM-DD")
 
 class TaskCreate(TaskBase):
     pass
@@ -17,6 +32,8 @@ class TaskCreate(TaskBase):
 class TaskUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=100, description="Title")
     description: Optional[str] = Field(None, max_length=500, description="Optional task details")
+    priority: Optional[Priority] = Field(None, description="high, medium or low")
+    due_date: Optional[DueDate] = Field(None, description="Due date, YYYY-MM-DD")
     completed: Optional[bool] = None
 
 class Task(TaskBase):
