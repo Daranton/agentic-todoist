@@ -8,6 +8,7 @@ from app.database import Base
 # These should not be used for validation.
 # SQLAlchemy Models. Their role is to map Python objects to database tables.
 
+
 class Task(Base):
     __tablename__ = "tasks"
 

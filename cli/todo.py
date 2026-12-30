@@ -15,9 +15,12 @@ def add(title: str, description: str | None = None):
         data["description"] = description
     response = requests.post(API_URL + "/", json=data)
     if response.status_code == 200 or response.status_code == 201:
-        typer.echo(f"Task added with ID: {response.json()['id']} - {response.json()['title']}")
+        typer.echo(
+            f"Task added with ID: {response.json()['id']} - {response.json()['title']}"
+        )
     else:
         typer.echo(f"Failed to add task: {response.text}")
+
 
 @app.command()
 def list():
@@ -36,6 +39,7 @@ def list():
     else:
         typer.echo(f"Failed to fetch tasks: {response.text}")
 
+
 @app.command()
 def done(task_id: int):
     """Mark a task as completed."""
@@ -46,6 +50,7 @@ def done(task_id: int):
     else:
         typer.echo(f"Failed to update task: {response.text}")
 
+
 @app.command()
 def delete(task_id: int):
     """Delete a task."""
@@ -54,6 +59,7 @@ def delete(task_id: int):
         typer.echo(f"Task {task_id} deleted.")
     else:
         typer.echo(f"Failed to delete task: {response.text}")
+
 
 if __name__ == "__main__":
     app()

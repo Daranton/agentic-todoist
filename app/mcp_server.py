@@ -15,6 +15,7 @@ def _run_migrations():
     alembic_cfg = Config(os.path.join(base_dir, "alembic.ini"))
     command.upgrade(alembic_cfg, "head")
 
+
 _run_migrations()
 
 mcp = MCPServer("todoist")
@@ -23,7 +24,9 @@ mcp = MCPServer("todoist")
 def _invalid(exc: ValidationError) -> ToolError:
     # Only a ToolError's message reaches the model; any other exception
     # shows up as a bare "Error executing tool ...", so it can't self-correct.
-    reasons = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+    reasons = "; ".join(
+        f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()
+    )
     return ToolError(f"Invalid task: {reasons}")
 
 
