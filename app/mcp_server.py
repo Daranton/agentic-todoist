@@ -61,6 +61,23 @@ def list_tasks() -> str:
 
 
 @mcp.tool()
+def update_task(task_id: int, title: str = None, description: str = None) -> str:
+    """Update a task's title or description. Only the fields you pass are changed."""
+    try:
+        data = schemas.TaskUpdate(title=title, description=description)
+    except ValidationError as exc:
+        raise _invalid(exc) from exc
+    db = SessionLocal()
+    try:
+        task = crud.update_task(db, task_id, data)
+        if task is None:
+            return f"Task {task_id} not found."
+        return str(_task_to_dict(task))
+    finally:
+        db.close()
+
+
+@mcp.tool()
 def complete_task(task_id: int) -> str:
     """Mark a task as completed."""
     db = SessionLocal()
