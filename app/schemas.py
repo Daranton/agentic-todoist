@@ -12,9 +12,11 @@ class TaskBase(BaseModel):
 class TaskCreate(TaskBase):
     pass
 
-class TaskUpdate(TaskBase):
-    title: Optional[str] = None
-    description: Optional[str] = None
+# Every field is optional so a PUT can change just one, but each keeps the
+# same limits as TaskBase. Redeclaring a field replaces it, limits included.
+class TaskUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=100, description="Title")
+    description: Optional[str] = Field(None, max_length=500, description="Optional task details")
     completed: Optional[bool] = None
 
 class Task(TaskBase):
