@@ -2,6 +2,8 @@ import os
 from alembic.config import Config
 from alembic import command
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import ValidationError
 from app.database import SessionLocal
 from app import crud, schemas
 
@@ -15,21 +17,41 @@ _run_migrations()
 mcp = MCPServer("todoist")
 
 
+def _invalid(exc: ValidationError) -> ToolError:
+    # Only a ToolError's message reaches the model; any other exception
+    # shows up as a bare "Error executing tool ...", so it can't self-correct.
+    reasons = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+    return ToolError(f"Invalid task: {reasons}")
+
+
 def _task_to_dict(task) -> dict:
     return {
         "id": task.id,
         "title": task.title,
         "description": task.description,
         "completed": task.completed,
+        "priority": task.priority,
+        "due_date": task.due_date,
     }
 
 
 @mcp.tool()
-def create_task(title: str, description: str = None) -> str:
-    """Create a new task."""
+def create_task(
+    title: str,
+    description: str = None,
+    priority: schemas.Priority = None,
+    due_date: str = None,
+) -> str:
+    """Create a new task. due_date is YYYY-MM-DD."""
+    try:
+        data = schemas.TaskCreate(
+            title=title, description=description, priority=priority, due_date=due_date
+        )
+    except ValidationError as exc:
+        raise _invalid(exc) from exc
     db = SessionLocal()
     try:
-        task = crud.create_task(db, schemas.TaskCreate(title=title, description=description))
+        task = crud.create_task(db, data)
         return str(_task_to_dict(task))
     finally:
         db.close()
@@ -40,8 +62,35 @@ def list_tasks() -> str:
     """List all tasks."""
     db = SessionLocal()
     try:
-        tasks = crud.get_tasks(db)
+        # No cap: triage must see every task, not just the first 100.
+        tasks = crud.get_tasks(db, limit=None)
         return str([_task_to_dict(t) for t in tasks])
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def update_task(
+    task_id: int,
+    title: str = None,
+    description: str = None,
+    priority: schemas.Priority = None,
+    due_date: str = None,
+) -> str:
+    """Update a task's title, description, priority or due date (YYYY-MM-DD).
+    Only the fields you pass are changed."""
+    try:
+        data = schemas.TaskUpdate(
+            title=title, description=description, priority=priority, due_date=due_date
+        )
+    except ValidationError as exc:
+        raise _invalid(exc) from exc
+    db = SessionLocal()
+    try:
+        task = crud.update_task(db, task_id, data)
+        if task is None:
+            return f"Task {task_id} not found."
+        return str(_task_to_dict(task))
     finally:
         db.close()
 

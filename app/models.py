@@ -15,3 +15,4 @@ class Task(Base):
     description = Column(String, nullable=True)
     completed = Column(Boolean, default=False)
     due_date = Column(String, nullable=True)
+    priority = Column(String, nullable=True)
