@@ -1,5 +1,5 @@
-import pytest
 from typer.testing import CliRunner
+
 from cli.todo import app
 
 runner = CliRunner()

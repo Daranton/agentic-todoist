@@ -1,11 +1,14 @@
 import os
-from alembic.config import Config
+
 from alembic import command
+from alembic.config import Config
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
-from app.database import SessionLocal
+
 from app import crud, schemas
+from app.database import SessionLocal
+
 
 def _run_migrations():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,9 +41,9 @@ def _task_to_dict(task) -> dict:
 @mcp.tool()
 def create_task(
     title: str,
-    description: str = None,
-    priority: schemas.Priority = None,
-    due_date: str = None,
+    description: str | None = None,
+    priority: schemas.Priority | None = None,
+    due_date: str | None = None,
 ) -> str:
     """Create a new task. due_date is YYYY-MM-DD."""
     try:
@@ -72,10 +75,10 @@ def list_tasks() -> str:
 @mcp.tool()
 def update_task(
     task_id: int,
-    title: str = None,
-    description: str = None,
-    priority: schemas.Priority = None,
-    due_date: str = None,
+    title: str | None = None,
+    description: str | None = None,
+    priority: schemas.Priority | None = None,
+    due_date: str | None = None,
 ) -> str:
     """Update a task's title, description, priority or due date (YYYY-MM-DD).
     Only the fields you pass are changed."""

@@ -1,15 +1,14 @@
-import typer
-import requests
-from typing import Optional
-
 import os
+
+import requests
+import typer
 
 app = typer.Typer()
 API_URL = os.environ.get("TODOIST_API_URL", "http://localhost:8000/tasks")
 
 
 @app.command()
-def add(title: str, description: Optional[str] = None):
+def add(title: str, description: str | None = None):
     """Add a new task."""
     data = {"title": title}
     if description:

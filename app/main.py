@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException
-from sqlalchemy.orm import Session
-from alembic.config import Config
+
 from alembic import command
-from app import schemas, crud
+from alembic.config import Config
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy.orm import Session
+
+from app import crud, schemas
 from app.database import SessionLocal
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

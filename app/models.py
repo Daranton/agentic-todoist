@@ -1,7 +1,8 @@
 # SQLAlchemy Model - DB structure + storage
 # Allowed only low-level constraints (nullable, unique)
 
-from sqlalchemy import Column, Integer, String, Boolean
+from sqlalchemy import Boolean, Column, Integer, String
+
 from app.database import Base
 
 # These should not be used for validation.

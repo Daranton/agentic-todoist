@@ -1,12 +1,10 @@
+import os
+import sys
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
-import sys
-import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 
@@ -14,7 +12,6 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # access to the values within the .ini file in use.
 config = context.config
 
-import os
 db_url = os.environ.get("DATABASE_URL")
 if db_url:
     config.set_main_option("sqlalchemy.url", db_url)
@@ -30,8 +27,9 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 
 #from app import models
-from app.database import Base   
-import app.models
+import app.models  # noqa: F401  (registers the models on Base; autogenerate needs it)
+from app.database import Base
+
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

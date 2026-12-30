@@ -22,10 +22,12 @@ async def mcp_session(tmp_path):
     )
     # Fail fast instead of hanging CI if the server starts but never answers.
     with anyio.fail_after(30):
-        async with stdio_client(params) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                yield session
+        async with (
+            stdio_client(params) as (read, write),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            yield session
 
 
 async def call(session, tool, **args):
