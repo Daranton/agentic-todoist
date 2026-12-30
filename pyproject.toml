@@ -18,3 +18,13 @@ known-third-party = ["alembic"]
 [tool.ruff.lint.per-file-ignores]
 # env.py has to adjust sys.path before it can import the app.
 "alembic/env.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "cli", "tests"]
+# Folders without __init__.py are named from the repo root (app.crud, cli.todo).
+explicit_package_bases = true
+# Teaches mypy that Field(None, ...) makes a Pydantic field optional.
+plugins = ["pydantic.mypy"]
+# Also check inside functions that have no type hints (most of the tests and CLI).
+check_untyped_defs = true

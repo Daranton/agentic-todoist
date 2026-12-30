@@ -20,6 +20,7 @@ def test_done_and_delete():
     # Extract ID from output
     import re
     match = re.search(r"Task added with ID: (\d+)", result.output)
+    assert match, result.output
     task_id = int(match.group(1))
 
     # Mark done
