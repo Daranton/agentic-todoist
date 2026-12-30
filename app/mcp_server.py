@@ -40,7 +40,8 @@ def list_tasks() -> str:
     """List all tasks."""
     db = SessionLocal()
     try:
-        tasks = crud.get_tasks(db)
+        # No cap: triage must see every task, not just the first 100.
+        tasks = crud.get_tasks(db, limit=None)
         return str([_task_to_dict(t) for t in tasks])
     finally:
         db.close()
