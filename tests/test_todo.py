@@ -34,3 +34,11 @@ def test_done_and_delete():
     result = runner.invoke(app, ["done", str(task_id)])
     assert result.exit_code == 0
     assert f"Task {task_id} marked as done" in result.output
+
+    # Delete
+    result = runner.invoke(app, ["delete", str(task_id)])
+    assert result.exit_code == 0
+    assert f"Task {task_id} deleted" in result.output
+
+    result = runner.invoke(app, ["list"])
+    assert "Task to complete" not in result.output
