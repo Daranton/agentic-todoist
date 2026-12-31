@@ -1,11 +1,10 @@
 import pytest
-from fastapi.testclient import TestClient
-from app.main import app
 
-client = TestClient(app)
 
-def test_create_task():
-    response = client.post("/tasks/", json={"title": "Test task", "description": "Test desc"})
+def test_create_task(client):
+    response = client.post(
+        "/tasks/", json={"title": "Test task", "description": "Test desc"}
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["title"] == "Test task"
@@ -13,12 +12,15 @@ def test_create_task():
     assert data["completed"] is False
     assert "id" in data
 
-def test_read_tasks():
+
+def test_read_tasks(client):
     response = client.get("/tasks/")
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    # Each test gets a new database, so nothing from other tests leaks in.
+    assert response.json() == []
 
-def test_update_task():
+
+def test_update_task(client):
     # Create a task first
     response = client.post("/tasks/", json={"title": "Update me"})
     task_id = response.json()["id"]
@@ -30,12 +32,16 @@ def test_update_task():
     assert data["completed"] is True
 
 
-@pytest.mark.parametrize("body", [
-    {"title": ""},
-    {"title": "x" * 101},
-    {"description": "x" * 501},
-], ids=["empty-title", "title-101-chars", "description-501-chars"])
-def test_update_rejects_invalid_values(body):
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"title": ""},
+        {"title": "x" * 101},
+        {"description": "x" * 501},
+    ],
+    ids=["empty-title", "title-101-chars", "description-501-chars"],
+)
+def test_update_rejects_invalid_values(client, body):
     task_id = client.post("/tasks/", json={"title": "Valid task"}).json()["id"]
 
     response = client.put(f"/tasks/{task_id}", json=body)
@@ -47,8 +53,11 @@ def test_update_rejects_invalid_values(body):
     assert task["description"] is None
     assert client.get("/tasks/").status_code == 200
 
-def test_update_accepts_values_at_the_limits():
+
+def test_update_accepts_values_at_the_limits(client):
     task_id = client.post("/tasks/", json={"title": "Valid task"}).json()["id"]
 
-    response = client.put(f"/tasks/{task_id}", json={"title": "x" * 100, "description": "x" * 500})
+    response = client.put(
+        f"/tasks/{task_id}", json={"title": "x" * 100, "description": "x" * 500}
+    )
     assert response.status_code == 200

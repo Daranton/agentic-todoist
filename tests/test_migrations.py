@@ -1,4 +1,7 @@
+import os
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 from alembic import command
@@ -56,3 +59,18 @@ def test_downgrade_removes_priority_and_keeps_tasks(monkeypatch, tmp_path):
     assert "priority" not in _columns(db_path)
     with sqlite3.connect(db_path) as db:
         assert db.execute("SELECT title FROM tasks").fetchall() == [("Keep me",)]
+
+
+def test_models_match_migrations(tmp_path):
+    # Runs "alembic check" in a fresh process. In this one, conftest has already
+    # imported app.models, so a missing "import app.models" in alembic/env.py
+    # would go unnoticed. It also fails if a model changes without a migration.
+    env = dict(os.environ, DATABASE_URL=f"sqlite:///{tmp_path}/check.db")
+    for args in (["upgrade", "head"], ["check"]):
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", "-c", str(ALEMBIC_INI), *args],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr

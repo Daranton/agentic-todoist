@@ -1,0 +1,30 @@
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+# Listed explicitly: ruff's defaults change between versions.
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# ruff format handles line length; it leaves long strings and comments alone.
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency injection is meant to be used as a default argument.
+extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.ruff.lint.isort]
+# The repo's alembic/ folder holds migrations; the alembic package is a dependency.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+# env.py has to adjust sys.path before it can import the app.
+"alembic/env.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "cli", "tests"]
+# Folders without __init__.py are named from the repo root (app.crud, cli.todo).
+explicit_package_bases = true
+# Teaches mypy that Field(None, ...) makes a Pydantic field optional.
+plugins = ["pydantic.mypy"]
+# Also check inside functions that have no type hints (most of the tests and CLI).
+check_untyped_defs = true

@@ -1,11 +1,13 @@
 # SQLAlchemy Model - DB structure + storage
 # Allowed only low-level constraints (nullable, unique)
 
-from sqlalchemy import Column, Integer, String, Boolean
+from sqlalchemy import Boolean, Column, Integer, String
+
 from app.database import Base
 
 # These should not be used for validation.
 # SQLAlchemy Models. Their role is to map Python objects to database tables.
+
 
 class Task(Base):
     __tablename__ = "tasks"

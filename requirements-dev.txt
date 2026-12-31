@@ -1,0 +1,4 @@
+-r requirements.txt
+# Pinned: a new ruff or mypy release can change what passes.
+ruff==0.17.8
+mypy==2.5.0

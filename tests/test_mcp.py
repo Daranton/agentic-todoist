@@ -22,10 +22,12 @@ async def mcp_session(tmp_path):
     )
     # Fail fast instead of hanging CI if the server starts but never answers.
     with anyio.fail_after(30):
-        async with stdio_client(params) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                yield session
+        async with (
+            stdio_client(params) as (read, write),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            yield session
 
 
 async def call(session, tool, **args):
@@ -46,7 +48,11 @@ async def test_server_starts_and_lists_tools(tmp_path):
     async with mcp_session(tmp_path) as session:
         names = {t.name for t in (await session.list_tools()).tools}
     assert {
-        "create_task", "list_tasks", "update_task", "complete_task", "delete_task"
+        "create_task",
+        "list_tasks",
+        "update_task",
+        "complete_task",
+        "delete_task",
     } <= names
 
 
@@ -54,15 +60,21 @@ async def test_server_starts_and_lists_tools(tmp_path):
 async def test_task_lifecycle(tmp_path):
     async with mcp_session(tmp_path) as session:
         task = await call_ok(
-            session, "create_task",
-            title="File taxes", priority="high", due_date="2027-01-31",
+            session,
+            "create_task",
+            title="File taxes",
+            priority="high",
+            due_date="2027-01-31",
         )
         assert task["priority"] == "high"
         assert task["due_date"] == "2027-01-31"
 
         updated = await call_ok(
-            session, "update_task",
-            task_id=task["id"], title="File 2026 taxes", priority="medium",
+            session,
+            "update_task",
+            task_id=task["id"],
+            title="File 2026 taxes",
+            priority="medium",
         )
         assert updated["title"] == "File 2026 taxes"
         assert updated["priority"] == "medium"
@@ -87,12 +99,24 @@ async def test_missing_task_is_reported(tmp_path, tool):
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("tool, args, reason", [
-    ("create_task", {"title": "x" * 101}, "title: String should have at most 100 characters"),
-    ("create_task", {"title": "ok", "due_date": "2026-02-30"}, "due_date"),
-    ("create_task", {"title": "ok", "priority": "urgent"}, "priority"),
-    ("update_task", {"task_id": 1, "title": ""}, "title: String should have at least 1 character"),
-], ids=["long-title", "impossible-date", "unknown-priority", "empty-title-update"])
+@pytest.mark.parametrize(
+    "tool, args, reason",
+    [
+        (
+            "create_task",
+            {"title": "x" * 101},
+            "title: String should have at most 100 characters",
+        ),
+        ("create_task", {"title": "ok", "due_date": "2026-02-30"}, "due_date"),
+        ("create_task", {"title": "ok", "priority": "urgent"}, "priority"),
+        (
+            "update_task",
+            {"task_id": 1, "title": ""},
+            "title: String should have at least 1 character",
+        ),
+    ],
+    ids=["long-title", "impossible-date", "unknown-priority", "empty-title-update"],
+)
 async def test_invalid_input_returns_reason(tmp_path, tool, args, reason):
     async with mcp_session(tmp_path) as session:
         await call_ok(session, "create_task", title="Existing task")

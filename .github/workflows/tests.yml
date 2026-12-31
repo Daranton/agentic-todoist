@@ -1,33 +1,44 @@
 name: tests
 
 on:
+  # Branch pushes are covered by their pull request; running on both doubled
+  # every run.
   push:
+    branches: [master]
   pull_request:
 
+# The jobs only read the code.
+permissions:
+  contents: read
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
-    env:
-      DATABASE_URL: sqlite:///./ci-test.db
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: pip install -r requirements.txt
-      # The CLI tests talk to a running API, so start it first.
-      - name: Start API
-        run: |
-          uvicorn app.main:app --port 8000 > uvicorn.log 2>&1 &
-          for i in $(seq 30); do
-            curl -sf http://localhost:8000/tasks/ > /dev/null && exit 0
-            sleep 1
-          done
-          cat uvicorn.log
-          exit 1
+      # Each test makes its own temporary database; no server is needed.
       - run: pytest -v

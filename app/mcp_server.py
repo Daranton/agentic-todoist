@@ -1,16 +1,20 @@
 import os
-from alembic.config import Config
+
 from alembic import command
+from alembic.config import Config
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
-from app.database import SessionLocal
+
 from app import crud, schemas
+from app.database import SessionLocal
+
 
 def _run_migrations():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     alembic_cfg = Config(os.path.join(base_dir, "alembic.ini"))
     command.upgrade(alembic_cfg, "head")
+
 
 _run_migrations()
 
@@ -20,7 +24,9 @@ mcp = MCPServer("todoist")
 def _invalid(exc: ValidationError) -> ToolError:
     # Only a ToolError's message reaches the model; any other exception
     # shows up as a bare "Error executing tool ...", so it can't self-correct.
-    reasons = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+    reasons = "; ".join(
+        f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()
+    )
     return ToolError(f"Invalid task: {reasons}")
 
 
@@ -38,9 +44,9 @@ def _task_to_dict(task) -> dict:
 @mcp.tool()
 def create_task(
     title: str,
-    description: str = None,
-    priority: schemas.Priority = None,
-    due_date: str = None,
+    description: str | None = None,
+    priority: schemas.Priority | None = None,
+    due_date: str | None = None,
 ) -> str:
     """Create a new task. due_date is YYYY-MM-DD."""
     try:
@@ -72,10 +78,10 @@ def list_tasks() -> str:
 @mcp.tool()
 def update_task(
     task_id: int,
-    title: str = None,
-    description: str = None,
-    priority: schemas.Priority = None,
-    due_date: str = None,
+    title: str | None = None,
+    description: str | None = None,
+    priority: schemas.Priority | None = None,
+    due_date: str | None = None,
 ) -> str:
     """Update a task's title, description, priority or due date (YYYY-MM-DD).
     Only the fields you pass are changed."""
