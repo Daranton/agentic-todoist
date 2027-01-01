@@ -144,6 +144,22 @@ pytest
 
 ---
 
+## Evaluating the brain-dump skill
+
+The tests check the code. This checks the skill: it runs `/brain-dump` on five messy inputs, each with its own temporary database, and grades the tasks it creates.
+
+```bash
+python -m evals.brain_dump            # each input once
+python -m evals.brain_dump --runs 3   # three times each
+```
+
+- Missing and unexpected tasks, priorities and due dates are checked in code.
+- Titles are judged by a second model, since "Call mom" and "Phone mom" are both right. `python -m evals.judge` tests that judge on titles with known answers.
+
+It needs [Claude Code](https://code.claude.com/docs), logged in, and uses that account's allowance or credit, so it isn't part of CI.
+
+---
+
 ## Project Structure
 
 ```
