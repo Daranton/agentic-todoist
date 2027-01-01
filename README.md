@@ -51,7 +51,7 @@ Interactive docs at: `http://localhost:8000/docs`
 Generate a self-signed certificate:
 
 ```bash
-openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost"
+openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
 ```
 
 Then start with SSL:
@@ -59,6 +59,14 @@ Then start with SSL:
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8443 --ssl-keyfile=key.pem --ssl-certfile=cert.pem
 ```
+
+The CLI checks certificates, so tell it to trust this one:
+
+```bash
+REQUESTS_CA_BUNDLE=cert.pem TODOIST_API_URL=https://localhost:8443/tasks python cli/todo.py list
+```
+
+A self-signed certificate is for local use only. A server on the internet needs a real one.
 
 ---
 
