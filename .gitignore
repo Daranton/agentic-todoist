@@ -45,3 +45,6 @@ htmlcov/
 
 # VSCode (if you use it)
 .vscode/
+
+# Eval transcripts
+evals/results/

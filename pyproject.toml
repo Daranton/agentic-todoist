@@ -21,7 +21,7 @@ known-third-party = ["alembic"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app", "cli", "tests"]
+files = ["app", "cli", "evals", "tests"]
 # Folders without __init__.py are named from the repo root (app.crud, cli.todo).
 explicit_package_bases = true
 # Teaches mypy that Field(None, ...) makes a Pydantic field optional.
