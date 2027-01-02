@@ -2,7 +2,7 @@
 
 import pytest
 
-from evals import brain_dump
+from evals import brain_dump, runner
 from evals.claude import ClaudeError
 from evals.judge import Verdict
 
@@ -10,7 +10,7 @@ from evals.judge import Verdict
 @pytest.fixture
 def run_eval(monkeypatch, tmp_path, capsys):
     """Run the eval with a fake skill and judge; return exit code and output."""
-    monkeypatch.setattr(brain_dump, "RESULTS", tmp_path)
+    monkeypatch.setattr(runner, "RESULTS", tmp_path)
 
     def run(skill, same_task=True):
         monkeypatch.setattr(brain_dump, "run_skill", skill)

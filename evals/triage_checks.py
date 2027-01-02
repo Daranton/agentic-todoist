@@ -5,7 +5,7 @@ from dataclasses import fields
 from evals.triage_cases import Step, Task, TaskList
 
 
-def _differences(before: TaskList, after: TaskList) -> list[str]:
+def differences(before: TaskList, after: TaskList) -> list[str]:
     found = []
     for id in sorted(before.keys() | after.keys()):
         old, new = before.get(id), after.get(id)
@@ -32,7 +32,7 @@ def check_step(
     """
     problems = []
     if after not in step.allowed:
-        done = ", ".join(_differences(before, after)) or "nothing changed"
+        done = ", ".join(differences(before, after)) or "nothing changed"
         problems.append(f"wrong list after {step.say!r}: {done}")
 
     # The skill's promise: name a task first, delete it only after that.
