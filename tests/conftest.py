@@ -1,4 +1,5 @@
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -50,3 +51,32 @@ def cli_client(client, monkeypatch):
     """Send the CLI's HTTP requests to the in-process app instead of a server."""
     monkeypatch.setattr("cli.todo.requests", client)
     return client
+
+
+@pytest.fixture(autouse=True)
+def no_real_claude(monkeypatch, tmp_path_factory):
+    """A test that forgets its fake must not spend the account's allowance."""
+    folder = tmp_path_factory.mktemp("no-claude")
+    (folder / "claude").write_text("#!/bin/sh\necho 'tests must not call claude' >&2\n")
+    (folder / "claude").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+
+
+@pytest.fixture
+def fake_claude(monkeypatch, tmp_path):
+    """Put a claude command on PATH that runs the given Python code."""
+
+    def install(code):
+        script = tmp_path / "claude"
+        script.write_text(
+            f"#!{sys.executable}\n"
+            "import json, sys, time\n"
+            "def answer(text, subtype='success', model='test-model'):\n"
+            "    print(json.dumps({'type': 'result', 'subtype': subtype,\n"
+            "        'is_error': subtype != 'success', 'result': text,\n"
+            "        'modelUsage': {model: {}}}), flush=True)\n" + code
+        )
+        script.chmod(0o755)
+        monkeypatch.setenv("PATH", str(tmp_path))
+
+    return install
