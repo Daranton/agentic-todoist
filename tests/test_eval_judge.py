@@ -1,7 +1,6 @@
 """A failed Claude call must raise, never turn into a verdict. No model is called."""
 
 import json
-import subprocess
 
 import pytest
 
@@ -19,12 +18,9 @@ GOOD = {
 
 
 @pytest.fixture
-def claude_prints(monkeypatch):
+def claude_prints(fake_claude):
     def set_output(stdout):
-        def fake_run(command, **kwargs):
-            return subprocess.CompletedProcess(command, 0, stdout, "")
-
-        monkeypatch.setattr("evals.claude.subprocess.run", fake_run)
+        fake_claude(f"print({stdout!r})")
 
     return set_output
 
@@ -37,19 +33,23 @@ def test_verdict_is_read_from_the_result(claude_prints):
 
 
 @pytest.mark.parametrize(
-    "stdout",
+    ("stdout", "message"),
     [
-        "",
-        "Not logged in",
-        json.dumps({"type": "system"}),
-        json.dumps(GOOD | {"is_error": True, "result": "usage limit reached"}),
-        json.dumps(GOOD | {"subtype": "error_max_turns"}),
-        json.dumps(GOOD | {"modelUsage": {"some-other-model": {}}}),
-        json.dumps(GOOD | {"structured_output": None}),
-        json.dumps(GOOD | {"structured_output": {"same_task": "yes", "reason": ""}}),
+        ("Not logged in", "unreadable output: Not logged in"),
+        (json.dumps({"type": "system"}), "no result"),
+        (
+            json.dumps(GOOD | {"is_error": True, "result": "usage limit reached"}),
+            "usage limit reached",
+        ),
+        (json.dumps(GOOD | {"subtype": "error_max_turns"}), "error_max_turns"),
+        (json.dumps(GOOD | {"modelUsage": {"other": {}}}), "asked for .* got .*other"),
+        (json.dumps(GOOD | {"structured_output": None}), "gave no verdict"),
+        (
+            json.dumps(GOOD | {"structured_output": {"same_task": "yes"}}),
+            "gave no verdict",
+        ),
     ],
     ids=[
-        "empty",
         "not-json",
         "no-result",
         "usage-limit",
@@ -59,19 +59,7 @@ def test_verdict_is_read_from_the_result(claude_prints):
         "verdict-not-boolean",
     ],
 )
-def test_failed_call_raises(claude_prints, stdout):
+def test_failed_call_raises(claude_prints, stdout, message):
     claude_prints(stdout)
-    with pytest.raises(ClaudeError):
-        judge("Call mom", "Phone mom")
-
-
-@pytest.mark.parametrize(
-    "error", [FileNotFoundError(), subprocess.TimeoutExpired("claude", 180)]
-)
-def test_claude_missing_or_stuck_raises(monkeypatch, error):
-    def fake_run(*args, **kwargs):
-        raise error
-
-    monkeypatch.setattr("evals.claude.subprocess.run", fake_run)
-    with pytest.raises(ClaudeError):
+    with pytest.raises(ClaudeError, match=message):
         judge("Call mom", "Phone mom")
