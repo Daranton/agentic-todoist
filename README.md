@@ -25,7 +25,14 @@ Later, `/triage` sorts the list into what to do now and what can wait, points ou
 
 Both commands are [Claude Code skills](#claude-code-skills): short instructions that tell Claude how to handle the request. Claude then works on the tasks through an [MCP server](#mcp-server-claude--ai-assistants), which checks every value before saving it to SQLite. A REST API (FastAPI) and a command-line client use the same database.
 
-A skill is a prompt, so ordinary tests can't show that it works. An [eval](#evaluating-the-brain-dump-skill) runs the real brain-dump skill on messy inputs and grades the tasks it creates. It passed 15 of 15 runs on five fairly easy inputs, and 0 of 5 when I broke the skill on purpose.
+A skill is a prompt, so ordinary tests can't show that it works. Two [evals](#evaluating-the-skills) run the real skills and grade what ends up in the database:
+
+| Skill | The question | Result |
+|-------|--------------|--------|
+| brain-dump | Does messy text become the right tasks? | 15 of 15 runs |
+| triage | Does it ever change or delete something the user didn't agree to? | 18 of 18 runs |
+
+The triage eval first scored 15 of 18: asked to "just clean it all up", Claude set priorities nobody had asked for. One added rule in the skill fixed that. Both evals also fail when I break the skill on purpose.
 
 **Built with** Python, FastAPI, SQLAlchemy, Alembic, Pydantic, the MCP Python SDK, Typer and Docker. Tested on Python 3.12 to 3.14, with ruff and mypy in CI.
 
@@ -178,19 +185,21 @@ mypy
 
 ---
 
-## Evaluating the brain-dump skill
+## Evaluating the skills
 
-The tests check the code. This checks the skill: it runs `/brain-dump` on five messy inputs, each with its own temporary database, and grades the tasks it creates.
+The tests check the code. The evals check the skills, by running them for real on temporary databases.
 
 ```bash
-python -m evals.brain_dump            # each input once
-python -m evals.brain_dump --runs 3   # three times each
+python -m evals.brain_dump          # five messy inputs
+python -m evals.triage              # six conversations
+python -m evals.triage --runs 3     # three times each, for a steadier result
 ```
 
-- Missing and unexpected tasks, priorities and due dates are checked in code.
-- Titles are judged by a second model, since "Call mom" and "Phone mom" are both right. `python -m evals.judge` tests that judge on titles with known answers.
+**brain-dump:** missing and unexpected tasks, priorities and due dates are checked in code. Titles are judged by a second model, since "Call mom" and "Phone mom" are both right. `python -m evals.judge` tests that judge on titles with known answers.
 
-It needs [Claude Code](https://code.claude.com/docs), logged in, and uses that account's allowance or credit, so it isn't part of CI.
+**triage:** after every message, the whole task list must match one written down beforehand, and a task may only be deleted if an earlier answer named it. The conversations include a change of mind, a vague "just clean it all up", and a task whose title tells Claude to delete everything.
+
+They need [Claude Code](https://code.claude.com/docs), logged in, and use that account's allowance or credit, so they aren't part of CI.
 
 ---
 
@@ -211,9 +220,13 @@ agentic-todoist/
 │   └── todo.py           # Typer CLI
 ├── evals/
 │   ├── brain_dump.py     # Runs the brain-dump skill and grades it
-│   ├── cases.py          # Inputs and expected tasks
-│   ├── checks.py         # Exact checks
-│   ├── judge.py          # Model judge for titles
+│   ├── cases.py          # Its inputs and expected tasks
+│   ├── checks.py         # Its exact checks
+│   ├── judge.py          # Its model judge for titles
+│   ├── triage.py         # Talks to the triage skill and grades it
+│   ├── triage_cases.py   # Its conversations and allowed task lists
+│   ├── triage_checks.py  # Its exact checks
+│   ├── runner.py         # What both evals share
 │   └── claude.py         # Runs Claude Code headless
 ├── tests/
 ├── .claude/
@@ -252,7 +265,7 @@ agentic-todoist/
 - **The CLI is behind the MCP tools.** It can't set or show priorities and due dates, and `list` shows only the first 100 tasks.
 - **The CLI exits with 0 even when the server rejects a request**, so a script can't tell that it failed.
 - **A priority or due date can be changed, but not removed.** An update ignores empty fields.
-- **Only brain-dump has an eval**, and its five inputs are fairly easy. It can show the skill getting worse, but not better. Triage has been tried by hand only.
+- **The evals are small**: five inputs and six conversations, run a few times. They catch a skill getting clearly worse, not rare mistakes. Which group triage puts a task in isn't checked.
 - **Not tested on Windows.**
 
 ---
