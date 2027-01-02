@@ -2,19 +2,30 @@
 
 [![tests](https://github.com/Daranton/agentic-todoist/actions/workflows/tests.yml/badge.svg)](https://github.com/Daranton/agentic-todoist/actions/workflows/tests.yml)
 
-A simple Todo List API built with FastAPI and SQLite, with a Python CLI client, MCP server integration for AI assistants, and Claude Code skills for natural-language task management.
+Type your messy thoughts, and Claude turns them into organised tasks.
 
----
+<!-- TODO: demo GIF, e.g. ![Brain dump and triage in Claude Code](docs/demo.gif) -->
 
-## Features
+```
+/brain-dump call mom tmrw URGENT!! also dentist appt sometime soon
+```
 
-- REST API with full CRUD for tasks (FastAPI)
-- SQLite database with automatic migrations (Alembic)
-- Python CLI to manage tasks from the terminal (Typer)
-- MCP server so AI assistants (e.g. Claude) can manage tasks directly
-- Claude Code skills (brain-dump, triage) built on top of MCP for higher-level task workflows
-- Local skill marketplace bundled in `.claude/marketplace/`
-- Docker support
+creates, when run on 1 January 2027:
+
+| Task | Priority | Due |
+|------|----------|-----|
+| Call mom | high | 2027-01-02 |
+| Book dentist appointment | medium | |
+
+Later, `/triage` sorts the list into what to do now and what can wait, points out duplicates and overdue tasks, and asks before deleting anything.
+
+## How it works
+
+Both commands are [Claude Code skills](#claude-code-skills): short instructions that tell Claude how to handle the request. Claude then works on the tasks through an [MCP server](#mcp-server-claude--ai-assistants), which checks every value before saving it to SQLite. A REST API (FastAPI) and a command-line client use the same database.
+
+A skill is a prompt, so ordinary tests can't show that it works. An [eval](#evaluating-the-brain-dump-skill) runs the real brain-dump skill on messy inputs and grades the tasks it creates. It passed 15 of 15 runs on five fairly easy inputs, and 0 of 5 when I broke the skill on purpose.
+
+**Built with** Python, FastAPI, SQLAlchemy, Alembic, Pydantic, the MCP Python SDK, Typer and Docker. Tested on Python 3.12 to 3.14, with ruff and mypy in CI.
 
 ---
 
@@ -32,10 +43,14 @@ cd agentic-todoist
 Requires **Python 3.12+**.
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 3. Run the API
+Keep the name `.venv`: the MCP server is started from there.
+
+### 3. Run the API server
 
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8000
@@ -72,7 +87,7 @@ A self-signed certificate is for local use only. A server on the internet needs 
 
 ## CLI Usage
 
-Open a second terminal and use the CLI to interact with the API:
+Leave the API server running in this terminal. Open a second one, activate the venv there too, and use the CLI:
 
 ```bash
 # Add a task
@@ -94,15 +109,16 @@ python cli/todo.py delete 1
 
 The project includes an MCP server so Claude Code or other MCP-compatible AI assistants can manage tasks directly.
 
-A `.mcp.json` file is included in the repository — Claude Code picks it up automatically when you open the project.
+Create the venv first (see [Quickstart](#quickstart)), then start Claude Code in the repository root. It reads the included `.mcp.json` and may ask you to approve the `todoist` server. Run `/mcp` to check that it is connected.
 
-To connect manually in Claude Code, run `/mcp` and select `todoist`.
+On Windows, change `command` in `.mcp.json` to `.venv\\Scripts\\python.exe`.
 
-The MCP server runs migrations and initializes the database automatically on startup.
+The MCP server works directly on the database, so the API server doesn't need to be running. On startup, the MCP server creates the database if needed and applies any migrations.
 
 Available tools:
 - `list_tasks` — list all tasks
-- `create_task` — create a new task
+- `create_task` — create a task, with an optional description, priority and due date
+- `update_task` — change a task's title, description, priority or due date
 - `complete_task` — mark a task as completed
 - `delete_task` — delete a task by ID
 
@@ -121,7 +137,7 @@ Skills are located in `.claude/marketplace/plugins/todoist-skills/skills/`.
 | `brain-dump` | `/brain-dump <freeform text>` | Parse a messy list of thoughts and bulk-create tasks |
 | `triage` | `/triage` | Review all tasks, group by urgency, and clean up stale ones |
 
-Skills call the MCP tools under the hood — the API must be running when you use them.
+Skills call the MCP tools above, so they need the `todoist` MCP server to be connected, but not the API server.
 
 ### Installing the marketplace
 
@@ -143,11 +159,19 @@ API available at: `http://localhost:8000`
 
 ## Running Tests
 
-The CLI tests talk to a running API, so start it first:
+```bash
+pytest
+```
+
+No server is needed. Every test uses its own temporary database, never your `todo.db`.
+
+CI also lints and type-checks. To run the same checks:
 
 ```bash
-uvicorn app.main:app --port 8000 &
-pytest
+pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+mypy
 ```
 
 ---
@@ -183,9 +207,13 @@ agentic-todoist/
 │   └── versions/         # Migration files
 ├── cli/
 │   └── todo.py           # Typer CLI
+├── evals/
+│   ├── brain_dump.py     # Runs the brain-dump skill and grades it
+│   ├── cases.py          # Inputs and expected tasks
+│   ├── checks.py         # Exact checks
+│   ├── judge.py          # Model judge for titles
+│   └── claude.py         # Runs Claude Code headless
 ├── tests/
-│   ├── test_crud.py
-│   └── test_todo.py
 ├── .claude/
 │   └── marketplace/
 │       ├── .claude-plugin/
@@ -201,6 +229,8 @@ agentic-todoist/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
+├── requirements-dev.txt  # Adds ruff and mypy
+├── pyproject.toml        # ruff and mypy settings
 └── alembic.ini
 ```
 
@@ -211,6 +241,17 @@ agentic-todoist/
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DATABASE_URL` | `sqlite:///./todo.db` | SQLAlchemy database URL |
+| `TODOIST_API_URL` | `http://localhost:8000/tasks` | API address the CLI uses |
+
+---
+
+## Known limitations
+
+- **The CLI is behind the MCP tools.** It can't set or show priorities and due dates, and `list` shows only the first 100 tasks.
+- **The CLI exits with 0 even when the server rejects a request**, so a script can't tell that it failed.
+- **A priority or due date can be changed, but not removed.** An update ignores empty fields.
+- **Only brain-dump has an eval**, and its five inputs are fairly easy. It can show the skill getting worse, but not better. Triage has been tried by hand only.
+- **Not tested on Windows.**
 
 ---
 
