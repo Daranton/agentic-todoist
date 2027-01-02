@@ -25,6 +25,43 @@ Later, `/triage` sorts the list into what to do now and what can wait, points ou
 
 Both commands are [Claude Code skills](#claude-code-skills): short instructions that tell Claude how to handle the request. Claude then works on the tasks through an [MCP server](#mcp-server-claude--ai-assistants), which checks every value before saving it to SQLite. A REST API (FastAPI) and a command-line client use the same database.
 
+```mermaid
+flowchart TD
+    you(["You"])
+
+    subgraph ai["Way 1: through Claude"]
+        claude["Claude Code<br/>reads the skill and decides what to do"]
+        skills["Skills (prompts)<br/>brain-dump, triage"]
+        mcp["MCP server<br/>app/mcp_server.py"]
+    end
+
+    subgraph http["Way 2: through the API"]
+        cli["CLI<br/>cli/todo.py"]
+        api["API server (FastAPI)<br/>app/main.py"]
+    end
+
+    subgraph core["Shared core"]
+        schemas["schemas.py<br/>is the data valid?"]
+        crud["crud.py<br/>read and write tasks"]
+        models["models.py<br/>what a task looks like in the database"]
+    end
+
+    db[("todo.db<br/>SQLite")]
+    alembic["Alembic migrations<br/>run when either server starts"]
+
+    you -->|"/brain-dump, /triage"| claude
+    skills -.->|"instructions"| claude
+    claude -->|"tool calls"| mcp
+    you -->|"commands"| cli
+    cli -->|"HTTP"| api
+    mcp --> schemas
+    api --> schemas
+    schemas --> crud
+    crud --> models
+    models --> db
+    alembic -.->|"creates and updates tables"| db
+```
+
 A skill is a prompt, so ordinary tests can't show that it works. Two [evals](#evaluating-the-skills) run the real skills and grade what ends up in the database:
 
 | Skill | The question | Result |
