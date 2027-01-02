@@ -4,7 +4,9 @@
 
 Type your messy thoughts, and Claude turns them into organised tasks.
 
-<!-- TODO: demo GIF, e.g. ![Brain dump and triage in Claude Code](docs/demo.gif) -->
+![A brain dump becomes three tasks, then triage finds a duplicate and asks before deleting it](docs/demo.gif)
+
+*Typing and waiting are sped up.*
 
 ```
 /brain-dump call mom tmrw URGENT!! also dentist appt sometime soon
