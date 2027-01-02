@@ -62,6 +62,8 @@ flowchart TD
     alembic -.->|"creates and updates tables"| db
 ```
 
+*Solid arrows show the path of a task you create or edit.*
+
 A skill is a prompt, so ordinary tests can't show that it works. Two [evals](#evaluating-the-skills) run the real skills and grade what ends up in the database:
 
 | Skill | The question | Result |
